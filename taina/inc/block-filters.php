@@ -102,6 +102,52 @@ add_filter( 'render_block_core/post-comments-count', 'taina_append_icon_to_post_
 
 
 /**
+ * Sanitize a Cover overlay color for use in a style attribute.
+ *
+ * WordPress core has no dedicated CSS color sanitizer. Hex values go through
+ * sanitize_hex_color(); other kses-safe values are accepted only when
+ * safecss_filter_attr() leaves a single color declaration unchanged. rgb()/hsl()
+ * are allowed with a narrow pattern because safecss_filter_attr() still strips
+ * those functions from color declarations.
+ *
+ * @param mixed $color Raw block attribute value.
+ * @return string Sanitized color, or empty string when invalid.
+ */
+if ( ! function_exists( 'taina_sanitize_css_color' ) ) {
+    function taina_sanitize_css_color( $color ) {
+        if ( ! is_string( $color ) ) {
+            return '';
+        }
+
+        $color = trim( $color );
+        if ( '' === $color || false !== strpbrk( $color, ';{}' ) ) {
+            return '';
+        }
+
+        $hex = sanitize_hex_color( $color );
+        if ( $hex ) {
+            return $hex;
+        }
+
+        // Gutenberg ColorPicker can store 4- or 8-digit hex, which sanitize_hex_color() rejects.
+        if ( '#' === $color[0] ) {
+            return preg_match( '/^#(?:[0-9A-Fa-f]{4}|[0-9A-Fa-f]{8})$/', $color ) ? $color : '';
+        }
+
+        $declaration = safecss_filter_attr( 'color:' . $color );
+        if ( 'color:' . $color === $declaration ) {
+            return $color;
+        }
+
+        if ( preg_match( '/^(?:rgb|rgba|hsl|hsla)\([0-9.\s,%\/deg]+\)$/i', $color ) ) {
+            return $color;
+        }
+
+        return '';
+    }
+}
+
+/**
  * Add text layer as background to core/cover block, if the style is applied.
  *
  * @param string $block_content The block content about to be tweaked.
@@ -133,11 +179,9 @@ if ( !function_exists('taina_apply_text_as_background_style_to_cover') ) {
         /* Get the block background color to set as text color */
         $text_layer_color = 'var(--wp--preset--color--background)';
         if ( isset( $block['attrs']['customOverlayColor'] ) && is_string( $block['attrs']['customOverlayColor'] ) ) {
-            $custom_overlay_color = sanitize_hex_color( $block['attrs']['customOverlayColor'] );
-            if ( $custom_overlay_color ) {
+            $custom_overlay_color = taina_sanitize_css_color( $block['attrs']['customOverlayColor'] );
+            if ( '' !== $custom_overlay_color ) {
                 $text_layer_color = $custom_overlay_color;
-            } elseif ( preg_match( '/^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/', $block['attrs']['customOverlayColor'] ) ) {
-                $text_layer_color = $block['attrs']['customOverlayColor'];
             }
         } elseif ( isset( $block['attrs']['overlayColor'] ) && is_string( $block['attrs']['overlayColor'] ) ) {
             $overlay_color = sanitize_key( $block['attrs']['overlayColor'] );

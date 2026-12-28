@@ -39,4 +39,11 @@ This theme uses images from the Arquivo Nacional do Brasil, all of which were ob
 
 = Where do I report security bugs found in this theme? =
 
-Please report security bugs found in the source code of the Tainá theme through the [Patchstack Vulnerability Disclosure Program](https://patchstack.com/database/vdp/9e5fc226-f254-4a93-83a4-fb9e4ae1eb25). The Patchstack team will assist you with verification, CVE assignment, and notify the developers of this theme. 
+Please report security bugs found in the source code of the Tainá theme through the [Patchstack Vulnerability Disclosure Program](https://patchstack.com/database/vdp/9e5fc226-f254-4a93-83a4-fb9e4ae1eb25). The Patchstack team will assist you with verification, CVE assignment, and notify the developers of this theme.
+
+== Changelog ==
+
+= 0.2.9 =
+* Fix stored XSS in the Navigation overlayMenu class output.
+* Validate Cover overlay colors used by the title-as-background style.
+* Tested up to WordPress 7.2. 
