@@ -104,11 +104,9 @@ add_filter( 'render_block_core/post-comments-count', 'taina_append_icon_to_post_
 /**
  * Sanitize a Cover overlay color for use in a style attribute.
  *
- * WordPress core has no dedicated CSS color sanitizer. Hex values go through
- * sanitize_hex_color(); other kses-safe values are accepted only when
- * safecss_filter_attr() leaves a single color declaration unchanged. rgb()/hsl()
- * are allowed with a narrow pattern because safecss_filter_attr() still strips
- * those functions from color declarations.
+ * WordPress core has no dedicated CSS color sanitizer, and safecss_filter_attr()
+ * is a style denylist rather than a color validator. Accept only hex, theme
+ * preset variables, named colors, and rgb()/hsl() functions.
  *
  * @param mixed $color Raw block attribute value.
  * @return string Sanitized color, or empty string when invalid.
@@ -120,7 +118,7 @@ if ( ! function_exists( 'taina_sanitize_css_color' ) ) {
         }
 
         $color = trim( $color );
-        if ( '' === $color || false !== strpbrk( $color, ';{}' ) ) {
+        if ( '' === $color ) {
             return '';
         }
 
@@ -130,16 +128,19 @@ if ( ! function_exists( 'taina_sanitize_css_color' ) ) {
         }
 
         // Gutenberg ColorPicker can store 4- or 8-digit hex, which sanitize_hex_color() rejects.
-        if ( '#' === $color[0] ) {
-            return preg_match( '/^#(?:[0-9A-Fa-f]{4}|[0-9A-Fa-f]{8})$/', $color ) ? $color : '';
-        }
-
-        $declaration = safecss_filter_attr( 'color:' . $color );
-        if ( 'color:' . $color === $declaration ) {
+        if ( preg_match( '/^#(?:[0-9A-Fa-f]{4}|[0-9A-Fa-f]{8})$/', $color ) ) {
             return $color;
         }
 
-        if ( preg_match( '/^(?:rgb|rgba|hsl|hsla)\([0-9.\s,%\/deg]+\)$/i', $color ) ) {
+        if ( preg_match( '/^var\(--wp--preset--color--[a-z0-9-]+\)$/', $color ) ) {
+            return $color;
+        }
+
+        if ( preg_match( '/^[a-zA-Z]+$/', $color ) ) {
+            return $color;
+        }
+
+        if ( preg_match( '/^(?:rgb|rgba|hsl|hsla)\(\s*-?[0-9.]+(?:deg)?(?:\s*[,\/]\s*|\s+)-?[0-9.]+%?(?:\s*[,\/]\s*|\s+)-?[0-9.]+%?(?:\s*[,\/]\s*-?[0-9.]+%?)?\s*\)$/i', $color ) ) {
             return $color;
         }
 

@@ -2,12 +2,22 @@
 /**
  * Render assertions for Tainá block filter allowlists.
  *
- * Run from a WordPress install with WP-CLI:
- * wp eval-file wp-content/themes/taina/tests/test-block-filters.php
+ * From a WordPress install with the theme mounted:
+ * wp eval-file /path/to/taina-repo/tests/test-block-filters.php
  */
 
 if ( ! function_exists( 'taina_append_text_navigation' ) ) {
-	require_once dirname( __DIR__ ) . '/inc/block-filters.php';
+	$filter_files = array(
+		dirname( __DIR__ ) . '/taina/inc/block-filters.php',
+		'/var/www/html/wp-content/themes/taina/inc/block-filters.php',
+	);
+
+	foreach ( $filter_files as $filter_file ) {
+		if ( is_readable( $filter_file ) ) {
+			require_once $filter_file;
+			break;
+		}
+	}
 }
 
 $GLOBALS['taina_test_failures'] = 0;
@@ -105,22 +115,27 @@ taina_test_not_contains( 'navigation quoted overlayMenu is not printed raw', $ma
 $cover_html = '<div class="wp-block-cover is-style-taina-cover-title-as-background"><span aria-hidden="true" class="wp-block-cover__background"></span><div class="wp-block-cover__inner-container"><h2>Title</h2></div></div>';
 
 $cover_cases = array(
-	'hex'              => array( 'customOverlayColor' => '#112233', 'expect' => '#112233' ),
-	'short hex'        => array( 'customOverlayColor' => '#abc', 'expect' => '#abc' ),
-	'hex8'             => array( 'customOverlayColor' => '#11223344', 'expect' => '#11223344' ),
-	'rgb comma'        => array( 'customOverlayColor' => 'rgb(17, 34, 51)', 'expect' => 'rgb(17, 34, 51)' ),
-	'rgb space'        => array( 'customOverlayColor' => 'rgb(0 0 0)', 'expect' => 'rgb(0 0 0)' ),
-	'rgb space alpha'  => array( 'customOverlayColor' => 'rgb(0 0 0 / 0.5)', 'expect' => 'rgb(0 0 0 / 0.5)' ),
-	'rgba comma'       => array( 'customOverlayColor' => 'rgba(17, 34, 51, 0.5)', 'expect' => 'rgba(17, 34, 51, 0.5)' ),
-	'hsl comma'        => array( 'customOverlayColor' => 'hsl(10, 20%, 30%)', 'expect' => 'hsl(10, 20%, 30%)' ),
-	'hsl space'        => array( 'customOverlayColor' => 'hsl(10 20% 30%)', 'expect' => 'hsl(10 20% 30%)' ),
-	'named color'      => array( 'customOverlayColor' => 'Red', 'expect' => 'Red' ),
-	'invalid hex8'     => array( 'customOverlayColor' => '#1122334455', 'expect' => 'var(--wp--preset--color--background)' ),
-	'css function junk'=> array( 'customOverlayColor' => 'rgb(17, 34, 51) extra', 'expect' => 'var(--wp--preset--color--background)' ),
-	'css injection'    => array( 'customOverlayColor' => 'red;background-image:url(https://example.test/x)', 'expect' => 'var(--wp--preset--color--background)' ),
-	'palette slug'     => array( 'overlayColor' => 'primary', 'expect' => 'var(--wp--preset--color--primary)' ),
-	'hyphenated slug'  => array( 'overlayColor' => 'background-alt', 'expect' => 'var(--wp--preset--color--background-alt)' ),
-	'slug injection'   => array( 'overlayColor' => 'primary);background-image:url(https://example.test/x)', 'expect' => 'var(--wp--preset--color--background)' ),
+	'hex'               => array( 'customOverlayColor' => '#112233', 'expect' => '#112233' ),
+	'short hex'         => array( 'customOverlayColor' => '#abc', 'expect' => '#abc' ),
+	'hex8'              => array( 'customOverlayColor' => '#11223344', 'expect' => '#11223344' ),
+	'rgb comma'         => array( 'customOverlayColor' => 'rgb(17, 34, 51)', 'expect' => 'rgb(17, 34, 51)' ),
+	'rgb space'         => array( 'customOverlayColor' => 'rgb(0 0 0)', 'expect' => 'rgb(0 0 0)' ),
+	'rgb space alpha'   => array( 'customOverlayColor' => 'rgb(0 0 0 / 0.5)', 'expect' => 'rgb(0 0 0 / 0.5)' ),
+	'rgba comma'        => array( 'customOverlayColor' => 'rgba(17, 34, 51, 0.5)', 'expect' => 'rgba(17, 34, 51, 0.5)' ),
+	'hsl comma'         => array( 'customOverlayColor' => 'hsl(10, 20%, 30%)', 'expect' => 'hsl(10, 20%, 30%)' ),
+	'hsl space'         => array( 'customOverlayColor' => 'hsl(10 20% 30%)', 'expect' => 'hsl(10 20% 30%)' ),
+	'named color'       => array( 'customOverlayColor' => 'Red', 'expect' => 'Red' ),
+	'preset var'        => array( 'customOverlayColor' => 'var(--wp--preset--color--primary)', 'expect' => 'var(--wp--preset--color--primary)' ),
+	'invalid hex8'      => array( 'customOverlayColor' => '#1122334455', 'expect' => 'var(--wp--preset--color--background)' ),
+	'css function junk' => array( 'customOverlayColor' => 'rgb(17, 34, 51) extra', 'expect' => 'var(--wp--preset--color--background)' ),
+	'css injection'     => array( 'customOverlayColor' => 'red;background-image:url(https://example.test/x)', 'expect' => 'var(--wp--preset--color--background)' ),
+	'var url fallback'  => array( 'customOverlayColor' => 'var(--x, url(https://evil.test/x))', 'expect' => 'var(--wp--preset--color--background)' ),
+	'important'         => array( 'customOverlayColor' => 'red !important', 'expect' => 'var(--wp--preset--color--background)' ),
+	'unhashed hex'      => array( 'customOverlayColor' => '112233', 'expect' => 'var(--wp--preset--color--background)' ),
+	'rgb letters'       => array( 'customOverlayColor' => 'rgb(ged)', 'expect' => 'var(--wp--preset--color--background)' ),
+	'palette slug'      => array( 'overlayColor' => 'primary', 'expect' => 'var(--wp--preset--color--primary)' ),
+	'hyphenated slug'   => array( 'overlayColor' => 'background-alt', 'expect' => 'var(--wp--preset--color--background-alt)' ),
+	'slug injection'    => array( 'overlayColor' => 'primary);background-image:url(https://example.test/x)', 'expect' => 'var(--wp--preset--color--background)' ),
 );
 
 foreach ( $cover_cases as $label => $case ) {
@@ -136,12 +151,14 @@ foreach ( $cover_cases as $label => $case ) {
 
 	$rendered = taina_apply_text_as_background_style_to_cover( $cover_html, array( 'attrs' => $attrs ) );
 	taina_test_contains( 'cover ' . $label, 'color:' . $case['expect'], $rendered );
-	taina_test_not_contains( 'cover ' . $label . ' has no injected url', 'background-image:url', $rendered );
+	taina_test_not_contains( 'cover ' . $label . ' has no injected url', 'url(', $rendered );
 }
 
 taina_test_same( 'sanitize hex8', '#11223344', taina_sanitize_css_color( '#11223344' ) );
 taina_test_same( 'sanitize space rgb', 'rgb(0 0 0)', taina_sanitize_css_color( 'rgb(0 0 0)' ) );
 taina_test_same( 'reject css injection', '', taina_sanitize_css_color( 'red;background-image:url(https://example.test/x)' ) );
+taina_test_same( 'reject var url fallback', '', taina_sanitize_css_color( 'var(--x, url(https://evil.test/x))' ) );
+taina_test_same( 'reject rgb letters', '', taina_sanitize_css_color( 'rgb(ged)' ) );
 
 if ( $GLOBALS['taina_test_failures'] > 0 ) {
 	echo $GLOBALS['taina_test_failures'] . " failure(s)\n";
