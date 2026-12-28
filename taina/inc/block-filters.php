@@ -132,14 +132,23 @@ if ( !function_exists('taina_apply_text_as_background_style_to_cover') ) {
         
         /* Get the block background color to set as text color */
         $text_layer_color = 'var(--wp--preset--color--background)';
-        if ( isset( $block['attrs']['customOverlayColor'] ) )
-            $text_layer_color = $block['attrs']['customOverlayColor'];
-        else if ( isset( $block['attrs']['overlayColor'] ))
-            $text_layer_color = 'var(--wp--preset--color--' . $block['attrs']['overlayColor'] . ')';
+        if ( isset( $block['attrs']['customOverlayColor'] ) && is_string( $block['attrs']['customOverlayColor'] ) ) {
+            $custom_overlay_color = sanitize_hex_color( $block['attrs']['customOverlayColor'] );
+            if ( $custom_overlay_color ) {
+                $text_layer_color = $custom_overlay_color;
+            } elseif ( preg_match( '/^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/', $block['attrs']['customOverlayColor'] ) ) {
+                $text_layer_color = $block['attrs']['customOverlayColor'];
+            }
+        } elseif ( isset( $block['attrs']['overlayColor'] ) && is_string( $block['attrs']['overlayColor'] ) ) {
+            $overlay_color = sanitize_key( $block['attrs']['overlayColor'] );
+            if ( '' !== $overlay_color && $overlay_color === strtolower( $block['attrs']['overlayColor'] ) ) {
+                $text_layer_color = 'var(--wp--preset--color--' . $overlay_color . ')';
+            }
+        }
 
         // Escape the title content for use in HTML attribute
         $title_content_escaped = esc_attr( $title_content );
-        // Escape the style attribute value (CSS values are safe, but we escape the entire attribute)
+        // Escape the style attribute value after validating the color inputs
         $style_value = esc_attr( 'overflow: hidden; color:' . $text_layer_color . ';background-color:' . $text_layer_color );
         $content = str_replace(
             '><span',
@@ -167,9 +176,16 @@ if ( !function_exists('taina_append_text_navigation') ) {
 
         /* Adds class to inform the state of overlayMenu attr */
         if ( isset($block['attrs']) && isset($block['attrs']['overlayMenu']) ) {
+            $allowed_overlay_menus = array( 'mobile', 'always', 'never' );
+            $overlay_menu          = $block['attrs']['overlayMenu'];
+            if ( ! is_string( $overlay_menu ) || ! in_array( $overlay_menu, $allowed_overlay_menus, true ) ) {
+                $overlay_menu = 'mobile';
+            }
+            $overlay_menu = sanitize_html_class( $overlay_menu, 'mobile' );
+
             $pos = strpos($block_content, 'wp-block-navigation');
             if ($pos !== false) {
-                $block_content = substr_replace($block_content, 'wp-block-navigation wp-block-navigation--overlay-menu-' . $block['attrs']['overlayMenu'] . ' ', $pos, strlen('wp-block-navigation'));
+                $block_content = substr_replace($block_content, 'wp-block-navigation wp-block-navigation--overlay-menu-' . esc_attr( $overlay_menu ) . ' ', $pos, strlen('wp-block-navigation'));
             }
         }
 
