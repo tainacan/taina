@@ -17,5 +17,6 @@ else
     rm -f $1/taina/package-lock.json
     rm -rf $1/taina/node_modules
     rm -rf $1/taina/assets/scss
+    rm -rf $1/taina/tests
     echo "Done!"
 fi
